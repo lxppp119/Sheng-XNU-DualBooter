@@ -198,9 +198,19 @@ jobs:
 
       - name: tools
         run: |
-          brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
-          LLVM_PREFIX=$(brew --prefix llvm)
-          LLD_PREFIX=$(brew --prefix lld)
+          if [ "$(uname -m)" = "x86_64" ]; then
+            # Homebrew no longer builds Intel macOS bottles for unversioned LLVM.
+            # The macos-26-intel image already carries llvm@20, and lld@20 has
+            # a relocatable x86_64 bottle, so avoid a multi-hour LLVM source build.
+            brew install dtc lld@20 cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
+            LLVM_PREFIX=$(brew --prefix llvm@20)
+            LLD_PREFIX=$(brew --prefix lld@20)
+            [ -x "$LLVM_PREFIX/bin/clang" ] || { echo "preinstalled Homebrew llvm@20 is missing" >&2; exit 1; }
+          else
+            brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
+            LLVM_PREFIX=$(brew --prefix llvm)
+            LLD_PREFIX=$(brew --prefix lld)
+          fi
           BISON_PREFIX=$(brew --prefix bison)
           # Keep Homebrew llvm OFF PATH so Xcode clang compiles XNU/macOS cleanly.
           {
