@@ -394,3 +394,46 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           path: dualboot-images/
+
+      # The upstream instructions build unixnu-root.img on a local Mac because
+      # tools/make_unixnu_root.py needs macOS image tools. These steps run the
+      # same script on the GitHub macOS runner, using the already checked-out
+      # and DualBooter-patched device tree, so the root image, root policies,
+      # seed and boot image all come from the same workflow run.
+      - name: set up Python for root storage
+        if: inputs.os == 'macos'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: build unixnu root image
+        if: inputs.os == 'macos'
+        env:
+          MACOS_PARTITION_GIB: ${{ inputs.macos_partition_gib }}
+        run: |
+          python3 tools/make_unixnu_root.py \
+            --unixnu UniXNU \
+            --device device \
+            --partition-gib "$MACOS_PARTITION_GIB" \
+            --output unixnu-root.img
+
+      - name: stage unixnu root image
+        if: inputs.os == 'macos'
+        run: |
+          mkdir -p root-artifacts
+          WORK_DIR="UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos"
+          cp "$WORK_DIR/userdata/userdata-root.json" root-artifacts/ 2>/dev/null || true
+          zstd -T0 -3 --sparse unixnu-root.img -o root-artifacts/unixnu-root.img.zst
+          rm -f unixnu-root.img
+          (cd root-artifacts && sha256sum unixnu-root.img.zst > SHA256SUMS)
+          ls -lh root-artifacts
+
+      - name: unixnu root image artifact
+        if: inputs.os == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unixnu-root-macos-16k-${{ inputs.macos_partition_gib }}gi
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+          path: root-artifacts/
