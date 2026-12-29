@@ -27,6 +27,11 @@ on:
         type: choice
         options: ["all", "8gb", "12gb", "16gb"]
         default: "all"
+      runner:
+        description: "GitHub-hosted macOS runner label"
+        type: choice
+        options: ["macos-26-intel", "macos-26", "macos-15-intel"]
+        default: "macos-26-intel"
       unixnu_ref:
         description: "UniXNU core ref (empty: match this branch if it exists on UniXNU/UniXNU, else main)"
         type: string
@@ -61,12 +66,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: package-${{ github.ref }}-${{ inputs.os }}-${{ inputs.page_size }}
-  cancel-in-progress: true
+  group: package-${{ github.ref }}-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.runner }}
+  cancel-in-progress: false
 
 jobs:
   package:
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 360
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
