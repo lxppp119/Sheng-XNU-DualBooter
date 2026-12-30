@@ -205,6 +205,11 @@ jobs:
             brew install dtc lld@20 mtools ninja bison pkgconf blacktop/tap/ipsw unifdef zstd openssl@3 glslang
             LLVM_PREFIX=$(brew --prefix llvm@20)
             LLD_PREFIX=$(brew --prefix lld@20)
+            if [ ! -x "$LLVM_PREFIX/bin/clang" ]; then
+              # macos-15-intel ships Homebrew llvm@18 but not llvm@20.
+              LLVM_PREFIX=$(brew --prefix llvm@18)
+              echo "llvm@20 is unavailable; using the preinstalled llvm@18 at $LLVM_PREFIX"
+            fi
             [ -x "$LLVM_PREFIX/bin/clang" ] || { echo "preinstalled Homebrew llvm@20 is missing" >&2; exit 1; }
             # Some build helpers invoke Homebrew's unversioned opt paths
             # directly. The Intel image ships keg-only llvm@20 and lld@20, so
