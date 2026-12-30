@@ -224,6 +224,14 @@ jobs:
             ln -sf "$LLVM_PREFIX/bin/$name" "$TOOLCHAIN_DIR/$name"
           done
           ln -sf "$LLD_PREFIX/bin/lld-link" "$TOOLCHAIN_DIR/lld-link"
+          # NativeMetal's host environment check locates llvm-objcopy through
+          # PATH. Expose only objcopy there so Homebrew clang stays out of the
+          # XNU/macOS compiler search path.
+          LLVM_PATH_COMPAT="$TOOLCHAIN_DIR/llvm-path"
+          mkdir -p "$LLVM_PATH_COMPAT"
+          ln -sf "$LLVM_PREFIX/bin/llvm-objcopy" "$LLVM_PATH_COMPAT/llvm-objcopy"
+          export PATH="$LLVM_PATH_COMPAT:$PATH"
+          echo "$LLVM_PATH_COMPAT" >> "$GITHUB_PATH"
           echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
           echo "NATIVE_METAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
           echo "UNIXNU_NATIVEMETAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
