@@ -206,6 +206,29 @@ jobs:
             LLVM_PREFIX=$(brew --prefix llvm@20)
             LLD_PREFIX=$(brew --prefix lld@20)
             [ -x "$LLVM_PREFIX/bin/clang" ] || { echo "preinstalled Homebrew llvm@20 is missing" >&2; exit 1; }
+            # Some build helpers invoke Homebrew's unversioned opt paths
+            # directly. The Intel image ships keg-only llvm@20 and lld@20, so
+            # expose those kegs under the unversioned prefixes as well.
+            if [ ! -x /usr/local/opt/llvm/bin/llvm-objcopy ]; then
+              if [ -d /usr/local/opt/llvm ] && [ ! -L /usr/local/opt/llvm ]; then
+                sudo mkdir -p /usr/local/opt/llvm/bin
+                for name in llvm-objcopy llvm-nm llvm-lib llvm-rc; do
+                  sudo ln -sf "$LLVM_PREFIX/bin/$name" "/usr/local/opt/llvm/bin/$name"
+                done
+              else
+                sudo ln -sfn "$LLVM_PREFIX" /usr/local/opt/llvm
+              fi
+            fi
+            if [ ! -x /usr/local/opt/lld/bin/lld-link ]; then
+              if [ -d /usr/local/opt/lld ] && [ ! -L /usr/local/opt/lld ]; then
+                sudo mkdir -p /usr/local/opt/lld/bin
+                sudo ln -sf "$LLD_PREFIX/bin/lld-link" /usr/local/opt/lld/bin/lld-link
+              else
+                sudo ln -sfn "$LLD_PREFIX" /usr/local/opt/lld
+              fi
+            fi
+            [ -x /usr/local/opt/llvm/bin/llvm-objcopy ] || { echo "could not expose unversioned Homebrew LLVM tools" >&2; exit 1; }
+            [ -x /usr/local/opt/lld/bin/lld-link ] || { echo "could not expose unversioned Homebrew LLD tools" >&2; exit 1; }
           else
             brew install dtc llvm lld mtools ninja bison pkgconf blacktop/tap/ipsw unifdef zstd openssl@3 glslang
             LLVM_PREFIX=$(brew --prefix llvm)
