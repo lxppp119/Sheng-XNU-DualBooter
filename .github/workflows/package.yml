@@ -178,44 +178,6 @@ jobs:
           fi
           python3 tools/patch_unixnu_sheng.py "${args[@]}"
 
-      - name: quiet startup presentation
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          board = Path('device/board.toml')
-          lines = board.read_text().splitlines(keepends=True)
-          hits = [i for i, line in enumerate(lines)
-                  if '"kernel_args"' in line and '"fingerprint=1"' in line
-                  and '"debug=0x14e"' in line]
-          if len(hits) != 1:
-              raise SystemExit(f'macOS kernel_args line matches {len(hits)}')
-          i = hits[0]
-          line = lines[i]
-          for token in ('"debug=0x14e", ', '"log=1", '):
-              if line.count(token) != 1:
-                  raise SystemExit(f'quiet-boot anchor {token!r} count {line.count(token)}')
-              line = line.replace(token, '', 1)
-          anchor = '"fingerprint=1"]'
-          if line.count(anchor) != 1:
-              raise SystemExit('quiet-boot fingerprint anchor missing')
-          line = line.replace(anchor, '"fingerprint=1", "banner=0"]', 1)
-          lines[i] = line
-          board.write_text(''.join(lines))
-          print('macOS startup kernel arguments quieted')
-
-          driver = Path('UniXNU/drivers/DarwinBoot/DarwinBootPkg/Driver/DarwinBoot.c')
-          source = driver.read_text()
-          anchor = '#include "LoaderInputs.h"\n'
-          if source.count(anchor) != 1:
-              raise SystemExit(f'DarwinBoot include anchor count {source.count(anchor)}')
-          if '#define Print(...) ((void) 0)' in source:
-              raise SystemExit('DarwinBoot Print patch already present')
-          driver.write_text(source.replace(
-              anchor, anchor + '\n#undef Print\n#define Print(...) ((void) 0)\n', 1))
-          print('DarwinBoot diagnostic framebuffer output muted')
-          PY
-
       - name: select Xcode
         run: |
           XCODE_DEV=""
